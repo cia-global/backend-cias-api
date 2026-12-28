@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { supabase } from '../services/supabase.service';
+import { supabaseAdmin } from '../services/supabaseAdmin.service';
 import { resend } from '../services/resend.service';
 import { appointmentSchema } from '../validators';
 import { appointmentConfirmationTemplate } from '../templates/emails';
@@ -101,6 +102,21 @@ export const createAppointment = async (req: Request, res: Response) => {
       document_number: validatedData.id_number,
       recipient_phone: city.phone,
     });
+
+    const { data: confirmedAppointment, error: statusError } = await supabaseAdmin
+      .from('appointments')
+      .update({ status: 'confirmed' })
+      .eq('id', appointment.id)
+      .select()
+      .maybeSingle();
+
+    if (statusError) {
+      console.error('WhatsApp enviado, pero no se pudo confirmar el agendamiento:', statusError);
+    } else if (!confirmedAppointment) {
+      console.error('WhatsApp enviado, pero Supabase no encontró el agendamiento para actualizar:', appointment.id);
+    } else {
+      appointment.status = confirmedAppointment.status;
+    }
   }
 } catch (whatsappError) {
   console.error('Error enviando WhatsApp:', whatsappError);
