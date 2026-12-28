@@ -35,7 +35,7 @@ export const sendWhatsAppNotification = async (
       },
       body: JSON.stringify({
         messaging_product: "whatsapp",
-        to: "573207713935",
+        to: recipient,
         type: "template",
         template: {
           name: "agendamiento_web",
